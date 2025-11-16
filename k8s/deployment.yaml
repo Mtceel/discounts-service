@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: discounts-service
+  namespace: platform-services
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: discounts-service
+  template:
+    metadata:
+      labels:
+        app: discounts-service
+    spec:
+      containers:
+      - name: discounts-service
+        image: mtceel/discounts-service:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 3005
+        env:
+        - name: PORT
+          value: "3005"
+        - name: DATABASE_URL
+          value: "postgres://postgres:postgres123@postgres.platform-services.svc.cluster.local:5432/saas_platform"
+        - name: REDIS_URL
+          value: "redis://redis.platform-services.svc.cluster.local:6379"
+        resources:
+          requests:
+            memory: "128Mi"
+            cpu: "100m"
+          limits:
+            memory: "256Mi"
+            cpu: "300m"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 3005
+          initialDelaySeconds: 30
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 3005
+          initialDelaySeconds: 10
+          periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: discounts-service
+  namespace: platform-services
+spec:
+  type: ClusterIP
+  selector:
+    app: discounts-service
+  ports:
+  - port: 80
+    targetPort: 3005
